@@ -1,0 +1,22 @@
+# Workspace 工作区配置。
+# Workspace 用来存放项目记忆、用户资料、任务知识和 Skill Package；修改目录时注意相对路径关系。
+
+workspace:  # 工作区总配置。
+  dir: workspace                       # 工作区根目录；改后会影响 AGENTS.md、skills 等所有工作区文件位置。
+  skills_dir: skills                   # Skills 子目录；相对 workspace.dir，改后需迁移 workspace/skills 内容。
+  enable_memory: true                  # 是否启用 Workspace 记忆文件；false 不读取 USER/PROJECT/TASKS 等。
+  enable_write: true                   # 是否允许写 Workspace；false 会阻止自动维护和笔记写入。
+  max_chars_per_file: 4000             # 单个工作区文件读取上限；调大信息更多但上下文更长。
+  max_chars_per_skill: 3000            # 单个 Skill 描述读取上限；调大模型更懂 Skill，调小更快。
+  max_chars_per_memory_file: 2500      # 单个记忆文件读取上限；调大上下文更完整但占 token。
+  files:                               # 每轮可读取的工作区核心文件。
+  - AGENTS.md                          # Agent 行为说明；删除后个性化行为约束减少。
+  - SOUL.md                            # 助手风格/灵魂设定；删除后人设影响下降。
+  - USER.md                            # 用户偏好资料；删除后个性化下降。
+  - TOOLS.md                           # 工具使用说明；删除后工具选择提示减少。
+  memory_files:                        # 可自动维护/检索的长期项目记忆文件。
+  - USER.md                            # 用户长期偏好；删除后不会从该文件召回用户偏好。
+  - PROJECT.md                         # 项目背景；删除后项目连续性下降。
+  - TASKS.md                           # 任务记录；删除后待办延续能力下降。
+  - KNOWLEDGE.md                       # 知识积累；删除后技术背景召回下降。
+  auto_maintain: true                  # 是否自动维护 Workspace 记忆；false 更可控但需要手动更新。

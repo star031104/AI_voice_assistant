@@ -1,0 +1,35 @@
+# 本地模型部署建议 Skill 配置。
+# 作用：根据本机 CPU/GPU/显存/内存信息，给出 llama.cpp、本地模型、量化和参数建议。
+
+schema_version: '1.1'       # workflow schema 版本；通常不改。
+enabled: true               # false 禁用该 Skill。
+auto_execute: true          # true 命中后自动读取系统信息；false 会更保守。
+priority: 100               # 优先级；提高会更容易处理模型部署问题。
+triggers:                   # 触发词/正则。
+- 能部署什么
+- 跑什么.*模型
+- 本地.*模型
+- llama\.cpp
+- 量化
+- Q4
+- Q5
+- IQ[0-9]
+- 显存.*模型
+- 大模型部署
+- 电脑.*能跑
+- 电脑配置.*模型
+- 部署什么.*模型
+- 可以部署什么
+- ngl
+- 上下文.*长度
+start: system_info          # 起始步骤。
+max_steps: 3                # 最大步骤数。
+steps:
+- id: system_info            # 读取系统信息步骤。
+  tool: system_info          # 调用系统信息工具。
+  save_as: system_info       # 保存结果名。
+  description: 读取 CPU、GPU、显存、内存、系统、Python、CUDA/WSL 和磁盘信息。 # 调试说明。
+final:                       # 最终回答配置。
+  type: llm_summary          # 用 LLM 根据硬件信息总结建议。
+  allow_partial: true        # 系统信息不完整时也给保守建议。
+  instruction: 结合本机 CPU/GPU/显存/内存/CUDA/WSL 等信息，给出实际可行的本地大模型部署建议、量化等级和 llama.cpp 参数。需要包含推荐模型规模、推荐量化、上下文长度建议、-ngl/-c/-t 建议、降级方案和不确定性说明；不要夸张承诺。 # 总结要求。

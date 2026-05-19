@@ -1,0 +1,61 @@
+# 天气 Skill 配置。
+# 作用：处理天气、气温、下雨、本地天气等问题；优先定位，再抓 wttr.in JSON，失败后轻量搜索。
+
+schema_version: '1.1'       # workflow schema 版本；通常不改。
+enabled: true               # false 禁用天气 Skill。
+auto_execute: true          # true 命中后自动执行定位/天气查询；false 会更慢。
+priority: 120               # 优先级；高于普通搜索，让天气问题走专门流程。
+triggers:                   # 触发词/正则；可添加“穿什么”等生活表达。
+- 天气
+- 气温
+- 温度
+- 下雨
+- 降雨
+- 湿度
+- 风速
+- 带伞
+- 适合出门
+- 我这里.*天气
+- 本地.*天气
+- 当地.*天气
+- 这里.*会.*雨
+graph: true                 # 启用图式跳转，支持定位失败/抓取失败分支。
+start: locate               # 起始步骤。
+max_steps: 4                # 最大步骤数；定位、询问城市、抓天气、兜底搜索。
+steps:                      # 步骤列表。
+- id: locate                # 定位步骤。
+  tool: geolocation         # 调用定位工具。
+  when: no_explicit_location # 仅用户没给地点时定位。
+  save_as: location         # 保存位置结果。
+  description: 用户没有明确地点或使用“我这里/当地/本地”时获取当前位置。 # 调试说明。
+  on_success: fetch_wttr    # 定位成功后抓天气。
+  on_failure: ask_city      # 定位失败后询问城市。
+- id: ask_city              # 询问城市步骤。
+  action: final             # 直接结束并让用户补地点。
+  when: missing_location    # 缺少地点时触发。
+  save_as: ask_city         # 保存结果名。
+  description: 定位失败时询问用户城市，不乱猜。 # 调试说明。
+- id: fetch_wttr            # 抓取 wttr.in 步骤。
+  tool: web_fetch           # 调用网页抓取工具。
+  when: has_location        # 有地点时触发。
+  save_as: weather          # 保存天气 JSON。
+  args:
+    url: 'https://wttr.in/{location_url}?format=j1&lang=zh' # wttr JSON 地址模板；改动可能影响解析。
+    max_chars: 6000         # 最大抓取字符；调大可保留更多天气字段。
+  description: 优先使用 wttr.in JSON 获取当前天气，避免 RAG 天气查询过慢。 # 调试说明。
+  on_failure: fallback_search # 抓取失败后搜索兜底。
+- id: fallback_search       # 搜索兜底步骤。
+  tool: search              # 调用搜索工具。
+  when: tool_failed:weather # 天气抓取失败时触发。
+  save_as: fallback_weather # 保存兜底结果。
+  args:
+    query: '{location} 今天天气 气温 湿度 风速 降雨' # 天气搜索模板；可加入“小时天气”等。
+    mode: quick             # quick 更快；deep 更完整但没必要。
+    category: 天气           # 分类。
+    max_results: 5          # 搜索结果数量；调大更完整但慢。
+  description: wttr.in 不可用时降级为轻量搜索，不再自动进入慢速 RAG。 # 调试说明。
+  continue_on_error: true   # 兜底失败也允许说明失败原因。
+final:                      # 最终回答配置。
+  type: llm_summary         # 用 LLM 汇总天气数据。
+  allow_partial: true       # 数据不完整也给能确认的信息。
+  instruction: 用中文自然回答天气。优先解析 wttr.in JSON 或搜索摘要；必须包含地点、天气状态、气温或体感温度、湿度或风速；如有降雨信息，给出是否带伞建议。如果证据不足，要说明不确定。不要只回答定位结果，不要输出 JSON。 # 总结要求。

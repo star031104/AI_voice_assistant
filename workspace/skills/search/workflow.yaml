@@ -1,0 +1,35 @@
+# 搜索 Skill 流程配置。
+# 作用：处理用户主动提出的“搜索/查一下/最新/资料”等需求；不会因为浏览器搜索词自动触发。
+
+schema_version: '1.1'       # workflow schema 版本；通常不改。
+enabled: true               # false 禁用搜索 Skill，但底层 search 工具仍可能被其他流程使用。
+auto_execute: false         # false 表示由 Agent/路由确认后执行；改 true 会更主动但可能误搜。
+priority: 60                # 优先级；提高会更容易抢到问题，降低会让专业 Skill 优先。
+triggers:                   # 触发关键词；可增删，过宽会误触发普通问题。
+- 搜索                       # 用户明确要求搜索。
+- 查一下                     # 用户明确要求查询。
+- 官网                       # 通常需要联网找官方来源。
+- 最新                       # 时效类问题。
+- 资料                       # 资料检索。
+- 新闻                       # 新闻检索。
+- 对比                       # 对比常需要资料。
+- 调研                       # 调研任务。
+- 来源                       # 需要来源证据。
+- 引用                       # 需要引用证据。
+- 版本                       # 版本信息可能变化。
+- 价格                       # 价格强时效。
+start: search               # 起始步骤 ID；改动需对应 steps 中的 id。
+max_steps: 3                # 最大步骤数；调大可扩展补搜，当前流程 1 步足够。
+steps:                      # 步骤列表。
+- id: search                # 搜索步骤 ID。
+  tool: search              # 调用统一 search 工具；禁用该工具会导致失败。
+  save_as: search           # 保存结果名；final 总结会读取。
+  args:                     # 工具参数。
+    query: '{user_text}'     # 直接使用用户问题作为 query；可改成更复杂模板。
+    mode: auto              # auto 自动选择 quick/deep；改 quick 更快，deep 更完整但慢。
+    category: 其他           # 搜索分类；可改为技术/新闻等，影响日志和部分策略。
+  description: 使用统一 search 工具按 auto 模式检索。 # 步骤说明；只影响调试/提示。
+final:                      # 最终回复配置。
+  type: llm_summary         # 使用 LLM 汇总搜索结果；改 tool_result 会更原始。
+  allow_partial: true       # 证据不足时允许部分回答；false 可能更保守。
+  instruction: 基于搜索结果自然回答。如果证据不足，明确说明不确定，并说明可以换关键词或补充来源继续查。不要编造搜索结果。 # 最终总结约束。

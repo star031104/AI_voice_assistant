@@ -1,0 +1,28 @@
+# 环境、定位和天气源配置。
+# 注意：这些功能可能访问外部网络；不想暴露位置时，可关闭 browser/windows/ip 定位。
+
+environment:  # 环境感知总配置。
+  request_timeout: 10                 # 定位/天气网络请求超时秒数；网络慢可调大，过大影响响应速度。
+  geo_url: https://ipapi.co/json/     # 默认 IP 定位接口；可替换为其他 Geo API，接口变化会影响解析。
+  location_ttl_minutes: 30            # 位置缓存有效期；调大减少定位请求，调小提高位置变化准确性。
+  location_verify_ip_change: true     # 是否检测 IP 变化后刷新位置；关闭更快，但 VPN/网络切换后可能位置不准。
+  location_refresh_on_local_query: true # 用户问“本地/附近/这里”时是否强制刷新；关闭更省请求但可能用旧位置。
+  weather_providers:                  # 天气数据源优先级；顺序越靠前越优先。
+  - wttr                              # wttr.in，速度快、无需 key；不稳定时可移到后面或删除。
+  - open_meteo                        # Open-Meteo，结构化较好；删除后天气兜底变少。
+  location_providers:                 # 定位来源优先级；从上到下尝试。
+  - browser                           # 浏览器定位；较准但可能需要权限。
+  - windows                           # Windows 定位；依赖系统定位权限。
+  - ip                                # IP 定位；无需授权但精度较低。
+  - cache                             # 位置缓存；最快但可能过期。
+  enable_browser_location: true       # 是否允许浏览器定位；关闭可减少权限弹窗和隐私暴露。
+  enable_windows_location: true       # 是否允许 Windows 定位；关闭后不读取系统位置。
+  reverse_geocode: true               # 是否把经纬度反查城市；关闭会更快但回答可能只有坐标。
+  ip_geo_urls:                        # IP 定位接口列表；可增删，越多兜底越强但失败时耗时更长。
+  - https://ipapi.co/json/            # 主 IP 定位源；较简洁。
+  - http://ip-api.com/json/?fields=status,message,continent,country,countryCode,region,regionName,city,lat,lon,timezone,query # 备用源；HTTP 非加密，介意可删除。
+  - https://ipwho.is/                 # 备用源；可用于交叉验证。
+  - https://ipinfo.io/json            # 备用源；部分环境可能限流。
+
+runtime_state:  # 运行状态文件配置。
+  file: data/runtime_state.json       # 保存位置缓存、运行状态等；删除文件会重置部分状态。

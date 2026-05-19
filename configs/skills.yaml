@@ -1,0 +1,32 @@
+# Skill Package 系统配置。
+# 这里决定 Skill 是否自动执行、最多选几个、能否安装外部 Skill；VLR 深度分析也通过这个系统运行。
+
+skills:  # Skill 总配置。
+  allow: []                         # Skill 白名单；为空表示不限制。填入 skill 名后只允许这些 Skill，可能导致其他 Skill 不触发。
+  deny: []                          # Skill 黑名单；填入 skill 名可禁用特定 Skill，例如临时禁用 valorant_vlr。
+  entries: {}                       # 手动注册 Skill 入口；通常留空，除非要指定非标准目录或覆盖元数据。
+  workflow_engine:                  # workflow.yaml 执行引擎配置。
+    enabled: true                   # false 会禁用 workflow 执行，VLR 等流程型 Skill 将不可自动运行。
+    auto_execute: true              # true 命中 Skill 后自动执行；false 只选择不执行，需要 Agent 再决定。
+    max_selected: 1                 # 每轮最多选择几个 Skill；调大可组合 Skill，但上下文和冲突风险增加。
+    max_steps_per_workflow: 6       # 单个 workflow 最多步骤；调大支持复杂流程，调小防止过长执行。
+    prefer_structured_workflow: true # true 优先使用 workflow.yaml；false 更依赖 SKILL.md 文本说明。
+    graph_enabled: true             # 是否启用图式 workflow 跳转；false 只适合线性流程。
+    allow_replan_step: true         # 是否允许 workflow 中重规划步骤；true 更灵活，false 更可控。
+    persist_runs: true              # 是否持久化 workflow 运行记录；便于恢复和排错，但会写入 data/workflow_runs。
+    resume_enabled: true            # 是否允许恢复中断的 workflow；false 每次从头执行。
+    semantic_fallback: false        # 正则/关键词未命中时是否用语义兜底；true 命中率更高但可能误触发。
+    allow_parallel: true            # 是否允许并行步骤；true 更快但对并发/外部服务压力更大。
+    allow_subworkflow: true         # 是否允许子 workflow；true 支持复杂 Skill，false 更简单可控。
+    max_parallel_tools: 4           # 最大并行工具数；调大更快但更吃网络/CPU，调小更稳。
+    workflow_runs_dir: data/workflow_runs # workflow 运行记录目录；改路径会影响恢复历史。
+  selection:                        # Skill 选择策略。
+    max_prompt_skills: 4            # 注入模型提示的 Skill 数；调大让模型知道更多 Skill，但占上下文。
+    min_score: 30                   # Skill 命中最低分；调高减少误触发，调低提高召回。
+    load_external_style_skills: true # 是否加载外部风格 Skill；false 只用内部标准 Skill，安全更强但扩展性下降。
+  package_manager:                  # Skill 安装/管理配置。
+    enabled: true                   # false 禁用 Skill 安装/卸载/创建能力，不影响已存在 Skill 读取。
+    install_dir: workspace/skills   # Skill 安装目录；改后需同步 workspace.skills_dir 或保持相对关系。
+    allow_url_install: true         # 是否允许从 URL 安装 Skill；关闭更安全，开启更方便扩展。
+    auto_execute_downloaded_scripts: false # 下载脚本是否自动执行；强烈建议保持 false，避免安全风险。
+    max_install_bytes: 20971520     # 单个 Skill 安装包最大字节数；调大可装更大包，调小限制资源占用。

@@ -1,0 +1,37 @@
+# valorant_vlr Skill Package 流程配置。
+# 作用：把无畏契约/瓦/VALORANT/VLR/VCT 数据问题强制导向本 Skill，而不是走普通通用搜索。
+
+workflow:
+  enabled: true
+  auto_execute: true
+  priority: 980
+  schema_version: "1.1"
+  persist_state: true
+  resumable: true
+  triggers:
+    # 明确提到 VALORANT/VLR/瓦 的数据问题。
+    - "(vlr\\.gg|\\bvlr\\b|无畏契约|瓦罗兰特|瓦洛兰特|valorant|vct|瓦).{0,80}(数据|战绩|表现|状态|选手|队伍|赛事|赛区|积分|排名|赛程|比赛|stats|rating|acs|adr|kast|kd|查询|查看|查一下|为什么|下降|上升)"
+    # 常见队伍缩写/全称 + 状态/比赛/排名/积分，可覆盖“PRX 最近状态怎么样”“EDG 最近比赛数据”。
+    - "\\b(PRX|Paper\\s*Rex|EDG|EDward\\s*Gaming|DRX|KRX|T1|Gen\\.?G|RRQ|SEN|Sentinels|FNC|FNATIC|G2|NAVI|TH|Team\\s*Heretics|BLG|FPX|TE|Trace\\s*Esports|WOL|Wolves|XLG|NRG|LOUD|100T|LEV|MIBR|FURIA)\\b.{0,80}(最近|近期|状态|表现|战绩|比赛|数据|积分|排名|赛程|阵容|roster|stats|match|matches|standings|rank)"
+    # 常见选手 + 数据/状态/指标，可覆盖“something 的 ADR 为什么下降了”。
+    - "\\b(something|smth|Jinggg|f0rsakeN|forsaken|d4v41|invy|mindfreak|ZmjjKK|KangKang|nobody|Smoggy|CHICHOO|Jieni7|t3xture|Meteor|MaKo|aspas|TenZ|Boaster|Jemkin)\\b.{0,80}(最近|近期|状态|表现|数据|ADR|ACS|KAST|Rating|R2\\.0|KD|K:D|为什么|下降|上升)"
+    - "(康康).{0,80}(最近|近期|状态|表现|数据|ADR|ACS|KAST|Rating|R2\\.0|KD|K:D|为什么|下降|上升)"
+    # 赛事/赛区问题。
+    - "(VCT|Masters|Champions|冠军赛|大师赛|太平洋|中国赛区|CN赛区|美洲赛区|EMEA|Pacific|Americas|China).{0,80}(积分|排名|赛程|standings|bracket|groups|playoffs|赛事|赛区|Stage|Kickoff)"
+  max_steps: 2
+  steps:
+    - id: vlr_deep_analysis
+      action: skill_python
+      save_as: vlr_result
+      args:
+        script: scripts/vlr_analyzer.py
+        function: run
+        payload:
+          question: "{user_text}"
+    - id: final
+      action: final
+  final:
+    allow_partial: true
+    instruction: |
+      请直接使用 valorant_vlr Skill 的 answer 字段回答用户。不要输出 workflow、tool 或 JSON。
+      如果数据不足，要明确说明缺少哪些字段，并建议用户补充队伍、选手 ID、赛事、赛区或时间范围。

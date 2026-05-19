@@ -1,0 +1,28 @@
+# 会话历史检索 Skill 配置。
+# 作用：处理“刚才说什么/上次聊过/继续刚才”等历史上下文问题。
+
+schema_version: '1.1'       # workflow schema 版本；通常不改。
+enabled: true               # false 禁用该 Skill。
+auto_execute: true          # true 命中后自动搜会话历史；false 可能需要 Agent 再判断。
+priority: 75                # 优先级；调高更容易命中历史问题。
+triggers:                   # 触发词/正则。
+- 刚才.*说
+- 上次.*聊
+- 历史会话
+- 之前我们
+- 最近.*对话
+- 刚刚.*提到
+- 继续.*刚才
+start: session_search       # 起始步骤。
+max_steps: 3                # 最大步骤数。
+steps:
+- id: session_search         # 搜索会话步骤。
+  tool: session_search       # 调用会话搜索工具。
+  save_as: session           # 保存结果名。
+  args:
+    query: '{user_text}'      # 使用用户问题作为搜索词。
+  description: 按用户问题搜索最近会话和历史记录。 # 调试说明。
+final:                       # 最终回答配置。
+  type: llm_summary          # 用 LLM 汇总历史结果。
+  allow_partial: true        # 没完全查到也说明情况。
+  instruction: 根据会话搜索结果回答用户。必须区分查到的内容和推断；如果没有查到，明确说明没有找到，不要编造历史。 # 总结要求。

@@ -1,0 +1,28 @@
+# GPT-SoVITS 排查 Skill 配置。
+# 作用：遇到 TTS、参考音频、9880 端口、语音不出来等问题时先跑健康检查，再给排查建议。
+
+schema_version: '1.1'       # workflow schema 版本；通常不改。
+enabled: true               # false 禁用该 Skill。
+auto_execute: false         # false 避免 TTS 问题误自动执行；明确排查时再用。
+priority: 70                # 优先级；提高会更积极处理 TTS 关键词。
+triggers:                   # 触发词/正则。
+- GPT-SoVITS
+- gpt-sovits
+- /tts
+- 参考音频
+- 语音合成
+- TTS.*报错
+- 端口.*9880
+- 声音.*不出来
+graph: false                # 线性流程即可。
+start: healthcheck          # 起始步骤。
+max_steps: 3                # 最大步骤数；当前只需健康检查。
+steps:
+- id: healthcheck            # 健康检查步骤。
+  tool: healthcheck          # 调用项目健康检查工具。
+  save_as: healthcheck       # 保存结果名。
+  description: 先读取项目健康检查，确认 TTS、配置和服务状态。 # 调试说明。
+final:                       # 最终回答配置。
+  type: llm_summary          # 用 LLM 把检查结果转成排查步骤。
+  allow_partial: true        # 健康检查不完整时也给建议。
+  instruction: 结合健康检查和 GPT-SoVITS Skill 给出排查步骤。必须区分服务未启动、端口不可达、配置错误、参考音频问题、请求格式问题和播放问题。不要建议用 GET /tts 做健康检查。 # 总结要求。

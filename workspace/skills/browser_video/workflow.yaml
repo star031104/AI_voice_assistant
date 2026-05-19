@@ -1,0 +1,16 @@
+# 浏览器/视频上下文 Skill 配置。
+# 作用：用户明确要求总结当前页面/视频时读取页面文字、字幕或标题；不会因浏览器标题变化自动触发提示。
+
+enabled: true               # false 禁用该 Skill；当前页面/视频总结会退回普通 Agent。
+auto_execute: false         # false 避免误触发读取浏览器；用户明确请求时再执行。
+priority: 95                # 优先级；高于普通搜索，低于 VLR 等专业 Skill。
+triggers:                   # 触发正则/关键词；可添加“这个视频”等表达。
+  - 总结.*视频               # 总结视频。
+  - 当前.*视频.*讲什么        # 问当前视频内容。
+  - 跟我.*看.*视频            # 陪看视频。
+  - 陪我.*看.*视频            # 陪看视频。
+  - 总结.*当前页面            # 总结当前网页。
+  - 当前.*页面.*讲什么         # 问页面内容。
+final:                      # 最终输出策略。
+  type: tool_result         # 直接使用工具结果；更快，少一次 LLM 总结。
+  instruction: 优先使用 browser_video_context / browser_page_context 读取页面文本、字幕、时间戳和标题。只有明确需要画面理解时才使用 screen_active_window_analyze。 # 读取优先级说明。

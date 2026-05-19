@@ -1,0 +1,32 @@
+# 项目健康检查 Skill 配置。
+# 作用：处理“自检/诊断/启动失败/系统状态”等请求，输出 OK/WARN/ERROR 和最小修复步骤。
+
+schema_version: '1.1'       # workflow schema 版本；通常不改。
+enabled: true               # false 禁用健康检查 Skill。
+auto_execute: true          # true 命中后自动自检；false 需要 Agent 再决定。
+priority: 100               # 优先级；调高更容易命中诊断问题。
+triggers:                   # 触发词/正则。
+- 自检
+- 健康检查
+- 诊断
+- 启动失败
+- TTS.*不说话
+- API.*失败
+- 配置.*错误
+- 项目.*检查
+- 项目状态
+- 系统检查
+- 检查系统
+- 系统状态
+- 报错.*检查
+start: healthcheck          # 起始步骤。
+max_steps: 3                # 最大步骤数。
+steps:
+- id: healthcheck            # 健康检查步骤。
+  tool: healthcheck          # 调用 healthcheck 工具。
+  save_as: healthcheck       # 保存结果名。
+  description: 运行项目健康检查，收集配置、依赖、TTS、RAG、运行目录和服务状态。 # 调试说明。
+final:                       # 最终回答配置。
+  type: llm_summary          # 用 LLM 汇总检查结果。
+  allow_partial: true        # 检查部分失败也回答。
+  instruction: 总结健康检查结果，按 OK/WARN/ERROR 分组。对每个 WARN/ERROR 给出最小可执行修复建议；不要输出内部 JSON，不要展开无关日志。 # 总结要求。

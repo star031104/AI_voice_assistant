@@ -1,0 +1,218 @@
+# 屏幕、窗口、视觉模型、桌面上下文配置。
+# 当前版本已经删除“浏览器搜索同步主动提示”：浏览器搜索词不会自动触发联网搜索或主动打扰。
+# 调整原则：想保护隐私就减少截图/主动观察；想更强视觉理解就启用 VLM 并确认 8000 端口模型可用。
+
+screen:  # 屏幕能力总配置。
+  enabled: true                         # false 关闭所有屏幕/窗口相关能力；会影响读屏、截图、视觉分析和观察。
+  capture:                              # 截图缓存配置。
+    backend: auto                       # 截图后端，auto 自动选择；出问题可按代码支持改为 mss/PIL 等。
+    monitor: primary                    # 截图显示器，primary 主屏；多屏可改为具体编号/策略（取决于后端支持）。
+    output_dir: data/cache/screen       # 截图缓存目录；改路径需保证可写。
+    save_debug_image: false             # 是否保存调试截图；true 便于排错但有隐私风险和磁盘占用。
+    keep_last_files: 8                  # 最多保留截图文件数；调大便于回看，调小更隐私。
+    ttl_minutes: 60                     # 截图缓存有效期；调小更快清理，调大便于调试。
+  analyzer:                             # 屏幕分析策略。
+    mode: vision_direct                 # 分析模式；vision_direct 直接用视觉模型，改错会导致分析不可用。
+    llm_timeout: 90                     # 视觉分析超时秒数；模型慢可调大，过大卡顿更明显。
+  watcher:                              # 被动观察/定时检查配置。
+    enabled: true                       # 是否允许观察器；false 无法开启屏幕观察。
+    interval_seconds: 6                 # 观察间隔；调小更实时但更耗资源，调大更省资源。
+    keep_last_frames: 3                 # 保留最近帧数；调大可比较变化趋势，但占更多内存/磁盘。
+    analyze_on_change_only: true        # 仅变化时分析；false 会固定频率分析，更耗资源。
+    min_change_ratio: 0.08              # 判定屏幕变化的最小比例；调低更敏感，调高减少触发。
+    use_vlm: false                      # 观察器是否自动用视觉模型；建议 false，避免频繁截图和高延迟。
+    mode: desktop_context               # 观察模式；desktop_context 优先窗口元数据，更轻量隐私。
+  privacy:                              # 屏幕隐私保护配置。
+    require_explicit_start: true        # 是否必须用户明确开启观察；建议保持 true，避免后台自动观察。
+    auto_save_screenshots: false        # 是否自动保存截图；建议 false，true 有隐私和磁盘风险。
+    redact_sensitive_text: true         # 是否尝试脱敏敏感文本；true 更安全，但可能影响准确性。
+    never_auto_send_messages: true      # 是否禁止自动发送消息；建议 true，避免误操作聊天/邮件。
+    max_visible_text_chars: 3000        # 屏幕可见文本最大读取字符；调大信息更多但上下文更长。
+  vlm:                                  # 本地视觉模型 OpenAI-compatible 配置。
+    enabled: true                       # 是否启用视觉模型；false 时截图分析会降级或不可用。
+    provider: local_openai_compatible   # 服务类型；改为其他 provider 需代码支持。
+    base_url: http://127.0.0.1:8001/v1  # 视觉模型服务基础地址；对应“视觉模型.bat”的 --port 8001。
+    url: http://127.0.0.1:8001/v1/chat/completions # Chat Completions 完整地址；端口改动需同步 base_url。
+    api_key_env: ''                     # 视觉模型 Key 环境变量；本地无 Key 可留空。
+    api_key: local                      # 本地服务通常填 local；远程服务需真实 Key。
+    model: Qwen3VL-2B-Instruct-Q4_K_M.gguf # 视觉模型名；需与服务端模型名一致，改模型会影响速度/识图能力。
+    detail: auto                        # 图像细节级别；auto 自动，high 更细但慢，low 更快但可能漏细节。
+    request_timeout: 180                # 视觉请求超时；3B 视觉模型慢或图大时可调大。
+    max_tokens: 900                     # 视觉回答最大 token；调大更详细，调小更快。
+    temperature: 0.2                    # 视觉回答随机性；低值更稳定，适合读屏分析。
+    system_prompt: ''                   # 视觉模型系统提示；可加入“只描述可见内容”，过强会限制回答。
+    fallback_models: []                 # 备用视觉模型；填入需服务端支持。
+    allow_no_api_key: true              # 是否允许无 Key 请求；本地服务保持 true，远程服务建议 false。
+    payload_format: auto                # 图像请求格式；auto 自动适配，除非服务端要求特定格式。
+    server_note: 'Run local Qwen3VL-2B-Instruct-Q4_K_M llama-server with --mmproj on port 8000.' # 给使用者看的启动备注；不影响运行。
+  window:                               # 窗口列表/窗口截图配置。
+    enabled: true                       # false 禁用窗口级能力，只能全屏或无屏幕能力。
+    activate_before_capture: true       # 截图前是否激活目标窗口；true 更准确但会打断当前焦点。
+    activate_wait_seconds: 0.35         # 激活后等待时间；窗口渲染慢可调大，调小更快但可能截到旧画面。
+    padding: 0                          # 窗口截图边距；调大可包含边框阴影，0 最精确。
+    max_list: 80                        # 最多列出窗口数；调大适合多窗口环境，调小减少噪声。
+  proactive:                            # 主动观察/窗口切换提示配置。当前默认关闭，不再做浏览器搜索同步主动提示。
+    enabled: false                      # 是否允许主动窗口观察提示；保持 false 可避免打扰。
+    watch_active_window: true           # 是否监听活动窗口变化；只有 enabled=true 时明显生效。
+    backend: win_event_hook             # 监听后端；Windows 推荐 win_event_hook，改错可能监听失败。
+    event_debounce_ms: 260              # 窗口事件防抖毫秒；调大减少抖动，调小更灵敏。
+    event_min_interval_ms: 160          # 事件最小间隔；调大降低频率，调小更实时。
+    interval_seconds: 0.8               # 轮询间隔兜底；调小更实时但更耗 CPU。
+    stable_seconds: 0.35                # 窗口稳定多久后处理；调大避免切换中误判，调小更快。
+    cooldown_seconds: 20                # 主动提示冷却时间；调大更少打扰，调小更积极。
+    repeat_title_cooldown_seconds: 120  # 同标题重复冷却；调大避免重复提示。
+    history_size: 12                    # 保留窗口历史数量；调大便于判断上下文，调小更轻量。
+    hide_popup_during_capture: false    # 截图时是否隐藏弹窗；true 避免截到助手，但会闪烁。
+    restore_popup_after_capture: false  # 截图后是否恢复弹窗；配合 hide_popup 使用。
+    tts_enabled: false                  # 主动提示是否播报；建议 false，避免打扰。
+    max_messages_per_hour: 14           # 每小时主动提示上限；调低更克制，调高更积极。
+    ignore_title_keywords:              # 窗口标题包含这些词时忽略；可添加 IDE/游戏/隐私窗口关键词。
+    - AI语音助手                        # 忽略助手自身窗口，避免自我触发。
+    - 弹窗助手                          # 同上。
+    use_vlm: false                      # 主动观察是否用视觉模型；建议 false，避免自动截图。
+    message_source: os_window_metadata  # 主动提示信息来源；metadata 更隐私，vision 更详细但有截图风险。
+    interpreter:                        # 窗口元数据解释器配置。
+      llm_enhance: true                 # 是否用 LLM 美化/理解窗口活动；false 更快但描述更机械。
+      llm_timeout_seconds: 30            # 解释器超时；调大给慢模型更多时间。
+      llm_max_tokens: 160               # 解释器输出上限；调大描述更完整，调小更快。
+      llm_temperature: 0.35             # 解释器随机性；低值更稳定。
+      local_model:                      # 解释器使用的小模型配置。
+        enabled: true                   # false 时不用本地 LLM 增强窗口描述。
+        provider: openai_compatible     # 服务类型；改动需代码支持。
+        base_url: http://127.0.0.1:8000/v1 # 本地小模型地址；需与主 LLM 服务一致或可访问。
+        api_key: local                  # 本地 Key；远程服务需真实 Key。
+        api_key_env: LOCAL_LLM_API_KEY  # Key 环境变量；优先级高于 api_key。
+        model: Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf   # 解释器模型；小模型更快，大模型更准但慢。
+        timeout_seconds: 30              # 请求超时；调大可减少超时但增加等待。
+        max_tokens: 160                 # 输出长度；调大更详细但慢。
+        temperature: 0.35               # 随机性；低值稳定。
+        request_retries: 0              # 失败重试次数；调大更稳但更慢。
+    repeat_app_cooldown_seconds: 900    # 同应用重复提示冷却；调大减少重复打扰。
+    browser_title_cooldown_seconds: 45  # 浏览器标题冷却；仅标题活动提示使用，不会同步搜索词主动搜索。
+  browser_context:                      # 浏览器页面/视频上下文读取配置。
+    enabled: true                       # false 禁用浏览器上下文工具；网页/视频总结能力下降。
+    prefer_text_before_vision: true     # 优先读文本再视觉；true 更快更隐私，false 更依赖截图。
+    max_chars: 10000                    # 浏览器上下文最大字符；调大更完整但上下文更长。
+    max_lines: 120                      # 最大行数；调大适合长页面，调小更快。
+    video_text_first: true              # 视频优先取标题/字幕/页面文字；true 避免不必要截图。
+    visual_frame_only_on_explicit_request: true # 只有明确要看画面才截视频帧；建议保持 true。
+    video_client_title_fallback: true   # 无法读页面时用客户端标题兜底；可能不够详细但很快。
+    companion_mode: true                # 陪看/伴随模式；true 更适合视频问答，false 更像普通页面读取。
+  accessibility:                        # Windows UI Automation 文本读取配置。
+    enabled: true                       # false 禁用 UIA 文本读取；部分应用只能截图识别。
+    backend: uia                        # 可访问性后端；Windows 使用 uia。
+    max_chars: 6000                     # UIA 文本最大字符；调大信息更多但可能很乱。
+    max_nodes: 220                      # UIA 节点最大数；调大覆盖更多控件但更慢。
+    min_summary_chars: 120              # 文本少于该值时可能认为信息不足；调低更容易返回短文本。
+    prefer_before_vision: true          # 优先 UIA 再视觉；建议 true，隐私和速度更好。
+  desktop_context:                      # 桌面活动理解配置。
+    enabled: true                       # false 禁用“当前在做什么”等桌面上下文能力。
+    source: os_window_metadata          # 活动来源；metadata 只看窗口标题/进程，隐私更强。
+    prefer_metadata_for_current_activity: true # 当前活动优先用元数据；false 更可能截图分析。
+    use_vision_only_on_explicit_content_requests: true # 只有用户明确问内容才用视觉；建议保持 true。
+    category_keywords:                  # 根据窗口标题/文本粗分类；可按常用软件增删关键词，影响活动分类。
+      communication:                    # 通讯类关键词；增加企业微信/飞书等可提升识别。
+      - chat
+      - message
+      - mail
+      - meeting
+      - inbox
+      - dm
+      - reply
+      - 聊天
+      - 消息
+      - 邮件
+      - 会议
+      - 回复
+      - 通话
+      media:                            # 媒体类关键词；影响视频/音乐识别。
+      - player
+      - video
+      - audio
+      - music
+      - media
+      - movie
+      - episode
+      - stream
+      - live
+      - 播放
+      - 视频
+      - 音频
+      - 音乐
+      - 直播
+      coding:                           # 编程类关键词；可添加 Cursor、PyCharm、VS Code 等。
+      - code
+      - editor
+      - ide
+      - terminal
+      - shell
+      - console
+      - debug
+      - git
+      - commit
+      - error
+      - exception
+      - traceback
+      - 代码
+      - 终端
+      - 命令
+      - 报错
+      - 异常
+      - 日志
+      document:                         # 文档阅读类关键词。
+      - document
+      - pdf
+      - reader
+      - note
+      - markdown
+      - doc
+      - paper
+      - 文档
+      - 论文
+      - 笔记
+      - 阅读
+      - 资料
+      browser:                          # 浏览器/网页类关键词；只用于分类，不会主动同步搜索。
+      - browser
+      - web
+      - http
+      - https
+      - 网页
+      - 浏览器
+      - 搜索
+      data_view:                        # 数据/表格类关键词。
+      - sheet
+      - table
+      - dashboard
+      - chart
+      - csv
+      - data
+      - 表格
+      - 图表
+      - 数据
+      - 仪表盘
+      creative:                         # 创作类关键词。
+      - design
+      - paint
+      - image
+      - canvas
+      - edit
+      - studio
+      - 创作
+      - 设计
+      - 绘图
+      - 图片
+      - 剪辑
+      game:                             # 游戏类关键词。
+      - game
+      - interactive
+      - 游戏
+      - 互动
+      settings:                         # 设置类关键词。
+      - settings
+      - control panel
+      - preferences
+      - config
+      - 设置
+      - 配置
+      - 控制面板

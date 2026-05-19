@@ -1,0 +1,118 @@
+rag:
+  enable_search: true
+  max_search_results: 12
+  max_results_per_query: 5
+  max_pages: 5
+  max_chunks: 7
+  candidate_k: 20
+  allow_snippet_fallback: true
+  canonical_only: true
+  activity_trace:
+    enabled: true
+    expose_to_debug: true
+  planning:
+    first_round_queries: 3
+    second_round_queries: 3
+    max_rounds: 2
+    max_rounds_deep: 2
+  search:
+    providers:
+    - searxng
+    - ddgs
+    parallel_providers: true
+    parallel_workers: 2
+    supplement_when_less_than: 4
+    searxng_url: http://127.0.0.1:8080
+    request_timeout: 30
+    language: auto
+    safesearch: 0
+    categories: ''
+    time_range: ''
+    min_results_before_fallback: 3
+    max_queries: 4
+    stop_after_enough_results: true
+    quiet_provider_errors: true
+    searxng_retry_minimal: true
+    provider_failure_threshold: 1
+    provider_cooldown_seconds: 90
+    cache_ttl_seconds: 900
+    cache_max_entries: 256
+    ddgs_region: cn-zh
+    ddgs_backend: auto
+    blocked_domains: []
+  evidence_judge:
+    enabled: true
+    use_llm: false
+    min_direct_support: 0.5
+    min_avg_direct_support: 0.38
+    min_distinct_domains_for_broad: 2
+    min_answer_candidates: 1
+    request_timeout: 60
+    max_tokens: 300
+  answer_extraction:
+    enabled: true
+    max_candidates: 8
+  second_search:
+    enabled: true
+    max_extra_queries: 3
+  page_cache:
+    dir: data/cache/pages
+    ttl_hours: 12
+    max_cache_files: 500
+  answer_cache:
+    enabled: true
+    dir: data/cache/answers
+    fresh_ttl_minutes: 8
+    technical_ttl_hours: 6
+    default_ttl_hours: 3
+    min_confidence_to_cache: 0.62
+    max_cache_files: 256
+    version: chatgpt-drifox-search-v5
+  chunk:
+    chunk_size: 560
+    overlap: 90
+    min_chunk_chars: 45
+  fetch:
+    request_timeout: 30
+    min_text_chars: 120
+    max_text_chars: 24000
+    max_response_bytes: 2000000
+    user_agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0
+      Safari/537.36
+    accept_language: zh-CN,zh;q=0.9,en;q=0.8
+  ranking:
+    bm25_weight: 0.4
+    dense_weight: 0.6
+    rerank_weight: 0.62
+    hybrid_weight: 0.25
+    trust_weight: 0.05
+    quality_weight: 0.08
+    snippet_penalty: 0.05
+  embedding:
+    provider: openai_compatible
+    model: Qwen3-Embedding-4B-Q4_K_M.gguf
+    url: http://127.0.0.1:8010/v1/embeddings
+    api_key: local
+    batch_size: 8
+    max_length: 4096
+    max_chars_per_text: 1000
+    max_candidates: 56
+    query_instruction: Given a web search query, retrieve relevant passages that answer
+      the query.
+    request_timeout: 120
+    health_timeout: 10
+  rerank:
+    provider: openai_compatible
+    model: Qwen3-Reranker-4B-q4_k_m.gguf
+    url: http://127.0.0.1:8011/v1/rerank
+    api_key: local
+    batch_size: 2
+    max_length: 4096
+    max_chars_per_doc: 1400
+    max_documents: 20
+    top_n: 6
+    instruction: Given a web search query, retrieve relevant passages that answer
+      the query.
+    request_timeout: 120
+    health_timeout: 10
+  overall_timeout_seconds: 220

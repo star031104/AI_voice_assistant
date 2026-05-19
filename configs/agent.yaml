@@ -1,0 +1,84 @@
+# Agent、日志、诊断和桌宠 UI 配置。
+# 调整优先级：想改“思考/调用工具行为”改 agent；想改弹窗和快捷键改 ui.popup；想改日志改 logging/performance。
+
+agent:  # Agent 主循环配置；影响一轮问题最多规划/调用多少步。
+  max_steps: 4               # 单轮 Agent 最大推理/执行步数；调大能处理更复杂任务，但延迟和误循环风险增加。
+  max_tool_calls: 3          # 单轮最多调用工具次数；调大可做更深查询，调小能限制耗时和联网次数。
+  max_tool_retries: 1        # 单个工具失败重试次数；调大能抗临时失败，但失败时等待更久。
+  temperature: 0.1           # Agent 决策随机性；保持低值更稳定，调高可能更灵活但更容易选错工具。
+  max_tokens: 1000           # Agent 决策输出长度；调大支持复杂计划，调小减少延迟但可能截断 action。
+  request_timeout: 240       # Agent 决策请求超时；本地大模型慢时调大，太大则卡住时等待更久。
+  preload_skills:            # 启动时优先加载/提示的 Skill；增多会提升命中率但占用上下文。
+  - search                   # 搜索 Skill；删除后普通搜索仍可能走工具，但 Skill 提示弱化。
+  - memory                   # 记忆 Skill；删除后记忆相关问题命中率下降。
+  - tts                      # 语音 Skill；删除后 TTS 排查/控制问题命中率下降。
+  - workspace                # 工作区 Skill；删除后项目文件/知识库相关问题命中率下降。
+  - healthcheck              # 健康检查 Skill；删除后“自检/诊断”命中率下降。
+  - weather                  # 天气 Skill；删除后天气问题可能走普通搜索，速度/结构下降。
+  - summarize                # 总结 Skill；删除后总结类任务走普通 Agent。
+  - screen_observer          # 屏幕观察 Skill；删除后“我在看什么/分析屏幕”命中率下降。
+  - browser_video            # 浏览器/视频上下文 Skill；删除后总结网页/视频的命中率下降。
+  planning:                  # 规划模块配置；用于把复杂任务拆成步骤。
+    enabled: true            # true 开启规划；false 更直接但复杂任务质量下降。
+    mode: auto               # auto 按复杂度决定是否规划；也可改为 always/never（若代码支持），影响响应速度。
+    use_llm: false           # 是否用 LLM 生成计划；false 更快更稳定，true 更灵活但更慢。
+    max_tokens: 500          # 规划输出长度；调大支持更详细计划，调小更快。
+    dynamic_replan: true     # 工具结果变化后是否重规划；true 更稳，false 更快但可能沿用错误计划。
+    use_llm_for_replan: true # 重规划是否用 LLM；true 能处理意外结果，false 更快。
+    step_executor:           # 步骤执行器配置；控制一轮最多执行几步计划。
+      enabled: true          # true 启用计划步骤执行；false 只生成计划不逐步执行，复杂任务完成度下降。
+      max_steps_per_turn: 2  # 每轮最多执行计划步数；调大更主动但更慢，调小更可控。
+  tasks:                     # 任务管理相关配置。
+    auto_persist: true       # 是否自动持久化任务状态；false 重启后部分任务状态可能丢失。
+  reflection:                # 反思/是否继续工具调用的判断。
+    use_llm: false           # 是否用 LLM 做反思；false 更快，true 对复杂问题更准确但更慢。
+    max_tokens: 500          # 反思输出长度；调大可容纳复杂判断，调小减少延迟。
+    auto_for_complex: true   # 复杂问题自动反思；关闭可降低延迟，但可能少查一步。
+    auto_for_deep_research: true # 深度调研自动反思；关闭会更快，但证据完整性下降。
+
+logging:  # 项目日志配置；影响 logs/ 下的文件输出。
+  enabled: true              # false 关闭大部分日志；隐私更强但排错困难。
+  dir: logs                  # 日志目录；改到其他路径要保证可写。
+  split_debug: true          # 是否拆分 debug 日志；true 更好定位问题，false 文件更集中。
+
+context:  # 注入给模型的工具/结果上下文长度控制；影响成本、速度和信息完整性。
+  max_tool_specs_chars: 6000 # 工具说明最大字符数；调大模型更懂工具但上下文更长，调小可能选错工具。
+  max_tool_results: 4        # 最多保留几个工具结果给模型；调大更完整，调小更快。
+  max_tool_results_chars: 4500 # 工具结果总字符上限；调大可保留更多证据，调小减少上下文占用。
+
+diagnostics:  # 启动/运行诊断配置。
+  enabled: true              # true 开启诊断；false 减少启动检查但错误更难发现。
+  strict: false              # true 时诊断失败可能阻止启动；日常建议 false，部署验收可 true。
+  check_network_apis: true   # 是否检查联网 API；false 可离线启动更快，但不会提前发现搜索/RAG问题。
+
+performance:  # 性能日志配置。
+  enabled: true              # true 记录耗时；便于优化，false 减少日志写入。
+  log_file: logs/debug/performance.log # 性能日志文件；改路径需保证目录可写。
+
+ui:  # 桌宠/弹窗界面配置。
+  popup:  # 主聊天弹窗参数。
+    title: 浅梦 AI 助手        # 窗口标题；只影响显示。
+    width: 460                 # 弹窗宽度像素；调大适合长文本，调小节省屏幕空间。
+    height: 680                # 弹窗高度像素；调大显示更多历史，调小更像桌宠。
+    min_width: 380             # 弹窗最小宽度；窗口右下角可拖拽调整大小。
+    min_height: 520            # 弹窗最小高度；窗口右下角可拖拽调整大小。
+    x: 80                      # 初始横坐标；可按屏幕位置调整。
+    y: 80                      # 初始纵坐标；可按屏幕位置调整。
+    topmost: true              # 是否置顶；false 不挡窗口，true 更方便随时交互。
+    opacity: 0.98              # 透明度 0-1；调低更透明但可读性下降。
+    pet:                       # 桌宠/启动器小窗配置。
+      enabled: true            # false 关闭桌宠启动器，只保留普通弹窗入口。
+      launcher_size: 96        # 桌宠图标基础尺寸；调大更好点，调小更不占空间。
+      speech_seconds: 7        # 桌宠气泡显示秒数；调大更容易读完，调小更不打扰。
+      launcher_width: 340      # 迷你对话窗宽度；调大显示更多文字。
+      launcher_height: 188     # 迷你对话窗高度；调大显示更多上下文。
+      min_width: 240           # 迷你窗口最小宽度；隐藏后也可拖动和右下角缩放。
+      min_height: 130          # 迷你窗口最小高度。
+      x: 104                   # 迷你窗口初始横坐标；拖动后会记住运行期位置。
+      y: 104                   # 迷你窗口初始纵坐标；避免固定到左上角。
+    hotkeys:                   # 全局快捷键配置；冲突时改这里。
+      enabled: true            # false 禁用全局快捷键；适合与游戏/IDE 快捷键冲突时。
+      toggle_popup: <ctrl>+<alt>+a             # 显示/隐藏弹窗；改成未被系统占用的组合键。
+      analyze_current_window: <ctrl>+<alt>+s   # 分析当前窗口；会触发读屏/视觉分析，冲突时修改。
+      what_am_i_doing: <ctrl>+<alt>+d          # 询问当前在做什么；主要读取活动窗口元数据。
+      toggle_observation: <ctrl>+<alt>+o       # 开启/关闭观察；开启后按 screen.proactive/watcher 规则运行。

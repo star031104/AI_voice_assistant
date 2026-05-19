@@ -1,0 +1,92 @@
+use_default_settings:
+  engines:
+    keep_only:
+      - bing
+      - duckduckgo
+      - brave
+      - wikipedia
+      - github
+      - stackoverflow
+      - arxiv
+      - semantic scholar
+
+general:
+  debug: false
+  instance_name: "Local AI Search"
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  default_lang: "auto"
+  formats:
+    - html
+    - json
+  ban_time_on_fail: 5
+  max_ban_time_on_fail: 60
+
+server:
+  secret_key: "change_this_to_a_random_secret_key"
+  bind_address: "0.0.0.0"
+  port: 8080
+  base_url: "http://127.0.0.1:8080/"
+  limiter: false
+  public_instance: false
+  image_proxy: false
+  method: "GET"
+
+valkey:
+  url: valkey://valkey:6379/0
+
+ui:
+  default_locale: ""
+  infinite_scroll: true
+  theme_args:
+    simple_style: auto
+
+outgoing:
+  request_timeout: 4.0
+  max_request_timeout: 8.0
+  pool_connections: 100
+  pool_maxsize: 20
+  enable_http2: true
+
+engines:
+  - name: bing
+    disabled: false
+    timeout: 4.0
+    weight: 1.2
+
+  - name: duckduckgo
+    disabled: false
+    timeout: 4.0
+    weight: 1.0
+
+  - name: brave
+    disabled: false
+    timeout: 4.0
+    weight: 1.0
+
+  - name: wikipedia
+    disabled: false
+    timeout: 3.0
+    weight: 0.8
+
+  - name: github
+    disabled: false
+    timeout: 4.0
+    weight: 0.9
+
+  - name: stackoverflow
+    disabled: false
+    timeout: 4.0
+    weight: 0.9
+
+  - name: arxiv
+    disabled: false
+    timeout: 5.0
+    weight: 1.0
+
+  - name: semantic scholar
+    disabled: false
+    timeout: 5.0
+    weight: 1.0

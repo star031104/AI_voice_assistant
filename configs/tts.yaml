@@ -1,0 +1,51 @@
+# GPT-SoVITS 语音合成配置。
+# 调整原则：想更快就降低 max_tts_chars/segment_max_chars/sample_steps 或关闭阻塞；想更稳就开启健康检查和缓存。
+
+tts:  # TTS 总配置。
+  url: http://127.0.0.1:9880/tts       # GPT-SoVITS API 地址；端口/路径改动需与你的 TTS 服务一致，填错会无声音。
+  ref_audio_path: assets/voices/1.wav  # 参考音频路径；换音色时改这里，文件不存在会合成失败。
+  prompt_text: 你好你好，我是花火！你要是有什么危险的差事要办，尽管来找我。 # 参考音频文本；需与 ref_audio 内容一致，越准音色越稳。
+  prompt_lang: zh                      # 参考音频语言；中文填 zh，语言不匹配会影响音色/发音。
+  text_lang: zh                        # 待合成文本语言；混合中英一般保留 zh，英文多可按服务支持调整。
+  text_split_method: cut5              # 文本切分方法；不同方法影响停顿和稳定性，改错可能服务端不支持。
+  batch_size: 1                        # 合成批大小；调大可能更快但显存/内存压力更高。
+  media_type: wav                      # 输出音频格式；wav 兼容好但文件大，改格式需服务端和播放器支持。
+  streaming_mode: false                # 是否流式合成；true 延迟可能更低，但依赖 GPT-SoVITS 接口支持。
+  speed_factor: 1.0                    # 语速倍率；大于 1 更快，小于 1 更慢，过高会不自然。
+  timeout: 120                         # TTS 请求超时；长文本或慢机器可调大。
+  segmented_playback: true             # 是否分段播放；true 首段更快出声，false 更完整但等待长。
+  async_pipeline: true                 # 是否异步生成/播放；true 文字先返回，false 更像同步语音助手但会阻塞。
+  # 默认不阻塞主回复：文字先返回，GPT-SoVITS 在后台生成/播放。
+  # 如果你需要旧版同步播放行为，改成 true。
+  block_turn_until_done: false         # 是否等语音播完再结束本轮；true 更严格同步，false 对话响应更快。
+  segment_max_chars: 110               # 单段最大字符；调小更快开始播放但停顿更多，调大更自然但等待更长。
+  max_tts_chars: 1300                  # 最多合成字符数；调大能播长回答但耗时，调小避免长篇朗读。
+  check_service_on_startup: true       # 启动时检查 TTS 服务；false 启动更快但不能提前发现无声音。
+  health_timeout: 2.0                  # TTS 健康检查超时；服务启动慢可调大。
+  top_k: 15                            # 采样 top_k；调低更稳定，调高更多变化，需服务端支持。
+  top_p: 1                             # 采样 top_p；调低更保守，1 表示不过滤。
+  temperature: 1                       # TTS 采样温度；调低更稳，调高更有变化但可能不稳定。
+  batch_threshold: 0.75                # 分桶/批处理阈值；影响批处理效率，通常不改。
+  split_bucket: true                   # 是否按长度分桶；true 提高批处理效率，false 行为更简单。
+  fragment_interval: 0.3               # 片段间停顿秒数；调大停顿明显，调小更连贯。
+  seed: -1                             # 随机种子；-1 随机，固定数字可提高复现性。
+  parallel_infer: true                 # 是否并行推理；true 更快但更吃资源，false 更稳。
+  repetition_penalty: 1.35             # 重复惩罚；调高减少重复但可能影响自然度。
+  sample_steps: 32                     # 采样步数；调低更快但质量可能下降，调高更稳但慢。
+  super_sampling: false                # 是否超采样；true 可能提升音质但更慢/更耗资源。
+  overlap_length: 2                    # 分段重叠长度；调大衔接更平滑但可能重复。
+  min_chunk_length: 16                 # 最小切片长度；调大减少碎片，调小更快出声但更碎。
+  keep_pending_on_failure: true        # TTS 失败时是否保留待播任务；true 便于重试，false 更干净。
+  cache_enabled: true                  # 是否启用 TTS 缓存；true 重复文本更快，false 节省磁盘/避免旧音频。
+  cache_dir: data/cache/tts            # TTS 缓存目录；改路径会重新生成缓存。
+  cache_max_files: 500                 # 最大缓存文件数；调大占更多磁盘，调小更频繁清理。
+  cache_max_mb: 1024                   # 缓存最大 MB；调大保留更多语音，调小节省空间。
+  cache_ttl_days: 30                   # 缓存有效天数；调大复用更多，调小减少旧音频。
+
+  output_audio:                        # 实际输出/播放音频文件配置。
+    dir: data/outputs/audio            # 输出音频目录；改路径需保证播放器能访问。
+    delete_after_play: true            # 播完是否删除；true 节省空间，false 便于回听/调试。
+    cleanup_on_interrupt: true         # 中断时是否清理临时音频；true 更干净。
+    keep_last_files: 20                # 即使清理也保留最近文件数；调大方便调试，占空间更多。
+    ttl_hours: 24                      # 输出音频保留小时数；调小更快清理。
+    max_mb: 200                        # 输出目录最大 MB；调大保留更多，调小避免占盘。

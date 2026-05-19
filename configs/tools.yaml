@@ -1,0 +1,279 @@
+# 工具注册、权限、风险等级、超时和模型可见工具配置。
+# timeout_seconds 会覆盖 Python Tool 里的默认值；不要再改 app/tools/* 里的硬编码默认超时。
+tools:
+  search:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+    timeout_seconds: 240
+    max_retries: 0
+    result_max_chars: 18000
+  browser_page_context:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+    timeout_seconds: 240
+    max_retries: 0
+    result_max_chars: 16000
+  browser_video_context:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+    timeout_seconds: 240
+    max_retries: 0
+    result_max_chars: 16000
+  memory_retrieve:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  session_context:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  workspace_read:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  workspace_note:
+    enabled: true
+    risk_level: medium
+    write: true
+    requires_confirmation: true
+  planning:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  summary:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  memory_list:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  memory_delete:
+    enabled: true
+    risk_level: medium
+    write: true
+    requires_confirmation: true
+  memory_update:
+    enabled: true
+    risk_level: medium
+    write: true
+    requires_confirmation: true
+  system_info:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  current_time:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  geolocation:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  task_plan:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  tts_speak:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  task_list:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  task_update:
+    enabled: true
+    risk_level: medium
+    requires_confirmation: true
+  task_export:
+    enabled: true
+    risk_level: low
+    write: true
+    requires_confirmation: false
+  task_delete:
+    enabled: true
+    risk_level: medium
+    write: true
+    requires_confirmation: true
+  task_artifact:
+    enabled: true
+    risk_level: low
+    write: true
+    requires_confirmation: false
+  allow:
+  - desktop_active_window
+  - desktop_context_summary
+  - desktop_accessibility_text
+  - desktop_content_summary
+  - browser_page_context
+  - browser_video_context
+  deny:
+  - code_execution
+  - message
+  web_fetch:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+    timeout_seconds: 120
+    max_retries: 0
+    result_max_chars: 16000
+  read:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  write:
+    enabled: true
+    risk_level: medium
+    write: true
+    requires_confirmation: true
+  edit:
+    enabled: true
+    risk_level: medium
+    write: true
+    requires_confirmation: true
+  apply_patch:
+    enabled: true
+    risk_level: medium
+    write: true
+    requires_confirmation: true
+  process:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  exec:
+    enabled: true
+    risk_level: high
+    write: true
+    requires_confirmation: true
+  code_execution:
+    enabled: false
+    risk_level: high
+    write: true
+    requires_confirmation: true
+  memory_search:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  memory_get:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  sessions_list:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  sessions_history:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  session_status:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  session_search:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  workspace_edit:
+    enabled: true
+    risk_level: medium
+    write: true
+    requires_confirmation: true
+  port_checker:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  process_checker:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  healthcheck:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  cron:
+    enabled: true
+    risk_level: medium
+    write: true
+    requires_confirmation: true
+  gateway:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  message:
+    enabled: false
+    risk_level: high
+    write: true
+    requires_confirmation: true
+  tts_status:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  tts_cache:
+    enabled: true
+    risk_level: medium
+    write: true
+    requires_confirmation: true
+  screen_capture:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  screen_read_text:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+    timeout_seconds: 150
+  screen_analyze:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+    timeout_seconds: 180
+  screen_window_list:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  screen_window_capture:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  screen_window_analyze:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+    timeout_seconds: 180
+  screen_watch_start:
+    enabled: true
+    risk_level: medium
+    requires_confirmation: false
+  screen_watch_stop:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  screen_watch_status:
+    enabled: true
+    risk_level: low
+    requires_confirmation: false
+  model_visible:
+  - desktop_context_summary
+  - desktop_active_window
+  - desktop_accessibility_text
+  - desktop_content_summary
+  - browser_page_context
+  - browser_video_context
+  - search
+  - system_info
+  - current_time
+  - geolocation
+  - memory_search
+  - memory_delete
+  - session_status
+  - session_search
+  defaults:
+    enabled: true
+    timeout_seconds: 180
+    max_retries: 0
+    result_max_chars: 12000

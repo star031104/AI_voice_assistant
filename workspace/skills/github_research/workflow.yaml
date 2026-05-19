@@ -1,0 +1,72 @@
+# GitHub/源码调研 Skill 配置。
+# 作用：针对仓库、源码架构、Tool/Skill 机制等问题并行搜索 README、官方文档和架构资料。
+
+schema_version: '1.1'       # workflow schema 版本；通常不改。
+enabled: true               # false 禁用该 Skill。
+auto_execute: true          # true 命中后自动执行；false 会降低主动调研能力。
+priority: 125               # 优先级；调高更容易抢源码类问题，调低让普通搜索优先。
+triggers:                   # 触发词/正则；可按你的常用项目词扩展，过宽会误触发。
+- GitHub
+- github
+- 仓库
+- 源码
+- 代码架构
+- 目录结构
+- Tool 架构
+- tools 架构
+- OpenClaw.*Tool
+- 项目源码
+- 分析.*仓库
+- 调研.*项目
+graph: true                 # 启用图式流程跳转；false 会弱化 on_success/on_failure 跳转。
+start: collect_sources       # 起始步骤；改动需对应 steps id。
+max_steps: 6                # 最大步骤数；调大可更深调研，调小更快。
+persist_state: true         # 保存运行状态；便于排错/恢复。
+resumable: true             # 允许恢复中断流程。
+allow_parallel: true        # 允许并行搜索；false 更稳但更慢。
+steps:                      # 步骤列表。
+- id: collect_sources        # 首轮资料收集。
+  parallel:                  # 并行分支；减少总耗时。
+  - tool: search             # 搜索仓库 README/官方文档。
+    save_as: repo_docs       # 保存结果名。
+    args:                    # 搜索参数。
+      query: '{user_text} GitHub repository README official docs source code' # query 模板；改动影响召回方向。
+      mode: deep             # deep 更完整但更慢；quick 更快。
+      category: GitHub项目调研 # 分类仅影响日志/策略。
+  - tool: search             # 搜索架构资料。
+    save_as: architecture_docs # 保存结果名。
+    args:
+      query: '{user_text} architecture runtime registry schema tools skills workflow' # 架构关键词模板。
+      mode: deep             # 深度搜索。
+      category: GitHub项目调研 # 分类。
+  merge_as: sources          # 合并并行结果名。
+  description: 并行收集仓库 README、官方文档、源码结构和架构资料。 # 调试说明。
+  on_success: cross_check    # 成功后进入交叉验证。
+  on_failure: retry_sources  # 失败后进入补搜。
+- id: retry_sources          # 补搜步骤。
+  tool: search               # 使用搜索工具。
+  save_as: retry_sources     # 保存结果名。
+  args:
+    query: '{user_text} site:github.com README docs examples source code architecture' # 更偏 GitHub 的补搜 query。
+    mode: deep               # 深度搜索。
+    category: GitHub项目调研 # 分类。
+  description: 首轮资料不足时换关键词补充官方和源码信息。 # 调试说明。
+  on_success: cross_check    # 补搜成功后交叉验证。
+  continue_on_error: true    # 失败也继续，允许部分回答。
+- id: cross_check            # 交叉验证步骤。
+  tool: search               # 使用搜索工具。
+  save_as: cross_check       # 保存结果名。
+  args:
+    query: '{user_text} Tool Registry Tool Schema permission runtime Skill Workflow implementation' # 验证工具/权限/Runtime 关键词。
+    mode: deep               # 深度搜索。
+    category: GitHub项目调研 # 分类。
+  description: 交叉验证工具注册、权限、Runtime 和 Skill 机制。 # 调试说明。
+  on_success: final          # 成功后结束。
+  continue_on_error: true    # 验证失败也允许总结现有证据。
+- id: final                  # 结束步骤。
+  action: final              # final 表示进入最终回复。
+  save_as: final             # 保存最终状态。
+final:                       # 最终回答配置。
+  type: llm_summary          # 使用 LLM 汇总多源结果。
+  allow_partial: true        # 证据不足也给部分结论并说明不确定。
+  instruction: 请输出专业的 GitHub/源码架构调研结论。至少包含：项目定位、关键目录/模块、核心运行链路、Tool 注册与执行链路、Skill 与 Tool 的关系、权限/安全机制、可借鉴到当前项目的点、证据不足或不确定处。不要泛泛而谈，不要只说“插件化、模块化”。 # 总结要求。

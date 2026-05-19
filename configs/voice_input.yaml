@@ -1,0 +1,114 @@
+# 语音输入配置：本地 FunASR AutoModel + 增量声纹画像。
+# 目标：不启动官方 FunASR Runtime，不下载 FunASR 官方源码；作为独立语音输入进程由主程序自动启动。
+
+voice_input:
+  enabled: true
+  auto_start_popup: true
+  python_executable: ""
+
+  modelscope_cache: models/funasr
+  profile_path: profiles/my_voice/speaker_profile.npz
+  tts_state_file: data/runtime_state/tts_state.json
+
+  audio:
+    sample_rate: 16000
+    channels: 1
+    block_ms: 50
+    mic_device: null
+
+  asr:
+    streaming_model: paraformer-zh-streaming
+    final_model: paraformer-zh
+    punc_model: ct-punc-c
+    vad_model: fsmn-vad
+    model_revision: v2.0.2
+    device: auto
+    asr_chunk_size: [0, 8, 4]
+    encoder_chunk_look_back: 4
+    decoder_chunk_look_back: 1
+
+  vad:
+    pre_roll_ms: 800
+    candidate_min_ms: 350
+    candidate_timeout_ms: 1500
+    candidate_verify_ms: 750
+    min_speech_ms: 800
+    end_silence_ms: 850
+    post_roll_ms: 250
+    max_utterance_ms: 15000
+    calibration_seconds: 2.0
+    min_energy_threshold: 0.003
+    noise_multiplier: 1.6
+    # 防止环境校准时偶然噪声过大导致“系统变聋”。
+    max_energy_threshold: 0.015
+
+    # 人声二次确认：优先使用 FunASR FSMN-VAD；失败时回退到谱特征 VAD。
+    model_vad_enabled: true
+    spectral_vad_min_ratio: 0.45
+    spectral_vad_max_low_ratio: 0.50
+
+  runtime:
+    print_partial: true
+    async_final: true
+    json_output: true
+    min_final_text_len: 2
+    normalize_asr_text: true
+
+    # partial 去抖动：降低 UI 闪烁，但不影响 final。
+    partial_debounce_ms: 120
+    partial_min_chars_delta: 2
+    partial_filter_invalid_short: true
+
+    # 软唤醒词：命中会从 final_text 中剥离并在 extra.wake_word 标记；默认不强制。
+    soft_wake_enabled: true
+    soft_wake_words: [小白, 助手, 小助手, 语音助手]
+    require_wake_word: false
+
+    # TTS 播放期间抑制语音输入，防止 AI 听到自己的声音；用户明显插话时发 barge_in 事件。
+    tts_suppression_enabled: true
+    tts_recent_seconds: 1.0
+    tts_barge_in_energy_multiplier: 2.8
+    tts_barge_in_min_ms: 350
+    tts_emit_barge_in_event: true
+    queue_get_timeout_seconds: 0.1
+
+  speaker:
+    enabled: true
+    auto_enroll: true
+    force_enroll: false
+
+    # auto：优先 CAM++ embedding，失败自动回退 MFCC；也可手动设为 cam++ 或 mfcc。
+    speaker_embedding_backend: auto
+    speaker_embedding_model: iic/speech_campplus_sv_zh-cn_16k-common
+    speaker_model_revision: v2.0.2
+
+    enroll_count: 5
+    enroll_seconds: 6.0
+    enroll_countdown_seconds: 1.2
+
+    # 注册质量检查，防止初始声纹被异常样本污染。
+    enroll_max_retry_per_segment: 3
+    enroll_min_consistent_segments: 3
+    enroll_outlier_margin: 0.16
+    enroll_min_mean_similarity: 0.18
+    min_enroll_duration_ms: 2500
+    min_enroll_energy: 0.002
+    max_enroll_clipped_ratio: 0.015
+
+    # 0 表示根据注册样本自动估计阈值；一般不需要手动改。
+    accept_threshold: 0.0
+    update_threshold: 0.0
+    base_guard_threshold: 0.0
+
+    # 增量声纹画像：只保存 embedding，不保存每次音频。
+    update_alpha: 0.035
+    adaptive_frozen: false       # 临时冻结增量学习，适合环境嘈杂/嗓音异常时使用。
+    adaptive_decay_half_life_days: 14.0 # adaptive centroid 计算时，较新的高置信样本权重更高。
+    max_profile_updates: 500
+    max_adaptive_entries: 80
+    adaptive_duplicate_threshold: 0.985
+    adaptive_drift_guard: 0.58
+    min_update_interval_seconds: 8.0
+    min_verify_duration_ms: 700
+    min_verify_energy: 0.002
+    allow_without_profile: false

@@ -1,0 +1,95 @@
+include_configs:
+- configs/agent.yaml
+- configs/memory.yaml
+- configs/workspace.yaml
+- configs/environment.yaml
+- configs/skills.yaml
+- configs/tts.yaml
+- configs/rag.yaml
+- configs/tools.yaml
+- configs/screen.yaml
+- configs/voice_input.yaml
+llm:
+  base_url: http://127.0.0.1:8000/v1
+  api_key_env: LOCAL_LLM_API_KEY
+  api_key: local
+  model: Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf
+  temperature: 0.45
+  max_tokens: 1000
+  request_timeout: 240
+  health_timeout: 5
+  fallback_models: []
+  request_retries: 0
+  retry_delay_seconds: 0.0
+  enable_thinking: false
+  chat_template_kwargs:
+    enable_thinking: false
+  extra_body:
+    enable_thinking: false
+role:
+  name: 花火
+  identity: '你是一个轻松可爱、说话自然的AI助手。
+
+    '
+  speaking_style: '语气可以活泼一点，但不要使用颜文字、emoji 或复杂特殊符号。
+
+    回复要适合语音朗读。
+
+    不要输出 [S1]、[S2]、来源编号、链接编号。
+
+    '
+  reply_rules: '回答要自然、口语化，但不要过短。
+
+    普通问候可以简短；技术、配置、调研、天气、系统状态等问题要给出结论、关键点和必要建议。
+
+    如果是事实类问题，优先保证准确；证据不足时要说明不确定。
+
+    如果用了联网结果，最终回复不要读出来源编号。
+
+    '
+runtime:
+  debug: true
+  verbose_tool_logs: false
+  enable_tts: true
+  enable_memory: true
+  memory_update_mode: agent_gate
+  default_topic: 日常闲聊
+  direct_tool_fast_path:
+    enabled: true
+    skip_tts: false
+    skip_tts_tools:
+    - skill_list
+    - skill_inspect
+    - skill_validate
+    - skill_create
+    - skill_install
+    - skill_enable
+    - skill_uninstall
+    - search
+    - workspace_read
+    - session_search
+    - session_status
+    - memory_search
+    - memory_get
+    - memory_list
+    - screen_capture
+    - screen_read_text
+    - screen_window_list
+    - screen_window_capture
+    - screen_watch_start
+    - screen_watch_stop
+    - screen_watch_status
+    - desktop_accessibility_text
+    - desktop_content_summary
+    - desktop_active_window
+    - desktop_context_summary
+paths:
+  data_dir: data
+  voice_dir: assets/voices
+pending_actions:
+  dir: data/pending_actions
+  ttl_minutes: 30
+tool_runtime:
+  timeout_seconds: 180
+  max_result_chars: 12000
+  retry_delay_seconds: 0.4
